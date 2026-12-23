@@ -83,7 +83,8 @@
   MEM['team:admin'] = { id: 'team:admin', pid: 'team', rel: 'Team', name: 'Sambandh team', first: 'Sambandh team' };
 
   window.PR = PR; window.FAM = FAM; window.MEM = MEM;
-  window.ACCOUNTS = ['SB1042', 'SB2087'];
+  window.ACCOUNTS = ['SB1042', 'SB2087', 'SB1105'];
+  PR.SB1105.father = PR.SB1105.mother = null; // did not share parents' names
   window.SURNAMES = [...new Set(Object.values(PR).map(p => p.sur))].sort();
   window.CATS = [
     ['Doctors', 'डॉक्टर', p => p.eduCat === 'Doctor'], ['Engineers', 'इंजीनियर', p => /Engineer|Data/.test(p.job)], ['MBA', 'एमबीए', p => p.eduCat === 'MBA'], ['CA, CS', 'सीए, सीएस', p => p.eduCat === 'CA'],

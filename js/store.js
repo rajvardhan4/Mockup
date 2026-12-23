@@ -1,7 +1,7 @@
 /* One shared store. The website, both apps and the admin portal read and write it, which is why they stay in sync.
    In the real product this file becomes the server + database + realtime channel. */
 (function () {
-  const KEY = 'sambandh-mock-v4', MIN = 60e3, HR = 60 * MIN, DAY = 24 * HR;
+  const KEY = 'sambandh-mock-v5', MIN = 60e3, HR = 60 * MIN, DAY = 24 * HR;
   const now = () => Date.now();
   let n = 1;
   const uid = () => 'i' + (n++) + Math.random().toString(36).slice(2, 6);
@@ -12,10 +12,13 @@
       interests: [], msgs: [], marks: {}, votes: {}, notes: {}, visits: [], contacts: {}, saved: {}, kund: {}, crit: {}, set: {}, prem: {}, notifs: [], photoReq: {}, meets: [], edits: {}, reports: [], stories: [], calls: [],
       addons: Object.fromEntries(ADDONS.map(a => [a[0], true])), log: null,
       status: { SB2466: 'review', SB1354: 'review', SB1283: 'review' }, // anything not listed is active
+      solo: { SB1105: true, SB2278: true }, // the candidate uses the profile alone: no parents' login, no parents' room
+      pics: { SB1042: ['SB1042', 'SB1042g1', 'SB1042g2'], SB2087: ['SB2087', 'SB2087g1'], SB1105: ['SB1105'] }, main: {}, mpic: {},
       adm: null
     };
+    Object.keys(S.pics).forEach(p => { S.pics[p] = S.pics[p].map(f => ({ id: f, f, st: 'ok' })); });
     const mk = (from, by, to, status, ago, msg, rby) => S.interests.push({ id: uid(), from, by: from + ':' + by, to, status, t: t - ago, msg: msg || '', rby: rby ? to + ':' + rby : null, wait: null, rem: [] });
-    const say = (from, by, to, room, text, ago, read = true) => S.msgs.push({ id: uid(), k: pk(from, to), from, by: from + ':' + by, to, room, kind: 'text', text, t: t - ago, read: read ? FAM[to].filter(m => sees(m, room)).map(m => m.id).concat(from + ':' + by) : [from + ':' + by] });
+    const say = (from, by, to, room, text, ago, read = true) => S.msgs.push({ id: uid(), k: pk(from, to), from, by: from + ':' + by, to, room, kind: 'text', text, t: t - ago, read: read ? FAM[to].filter(m => !S.solo[to] || m.rel === 'Self').filter(m => sees(m, room)).map(m => m.id).concat(from + ':' + by) : [from + ':' + by] });
     // Ananya <-> Aarav: already connected, both sides are playable
     mk('SB2087', 'father', 'SB1042', 'accepted', 6 * DAY, 'Namaste. We liked Ananya’s profile. Our son Aarav works in Jaipur. Please see his biodata.', 'mother');
     say('SB2087', 'father', 'SB1042', 'all', 'Namaste ji. Thank you for accepting. We are from Bikaner, settled in Jaipur for thirty years.', 5 * DAY);
@@ -43,6 +46,12 @@
     mk('SB1105', 'self', 'SB2087', 'pending', 8 * HR, 'Hello Aarav, we are both in Jaipur. Shall our families talk?');
     mk('SB1209', 'mother', 'SB2087', 'pending', 30 * HR, 'Namaste. Kavya is our only daughter. Please see her profile.');
     mk('SB2087', 'mother', 'SB1138', 'pending', 4 * DAY, '');
+    // Ishita uses her profile alone. Harsh does too, so their chat has just the two of them.
+    mk('SB2402', 'father', 'SB1105', 'pending', 7 * HR, 'Namaste. We saw your profile and liked it. Please see Raghav’s profile.');
+    mk('SB2278', 'self', 'SB1105', 'accepted', 6 * DAY, 'Hi Ishita, I run a small startup in Mumbai. Would love to talk.', 'self');
+    say('SB2278', 'self', 'SB1105', 'all', 'Thanks for accepting. I handle this profile on my own, by the way.', 5 * DAY);
+    say('SB1105', 'self', 'SB2278', 'all', 'Same here. That makes it simple.', 5 * DAY - HR);
+    say('SB2278', 'self', 'SB1105', 'all', 'Are you in Jaipur this weekend?', 4 * HR, false);
     S.marks = { SB1042: { fav: { SB2345: 'SB1042:self' }, short: { SB2087: 'SB1042:mother', SB2114: 'SB1042:father', SB2345: 'SB1042:self' }, ignore: {}, block: {} }, SB2087: { fav: { SB1042: 'SB2087:self' }, short: { SB1042: 'SB2087:father', SB1105: 'SB2087:mother' }, ignore: {}, block: {} } };
     S.votes = { SB1042: { SB2087: { 'SB1042:mother': 'yes', 'SB1042:father': 'yes', 'SB1042:self': 'maybe' }, SB2114: { 'SB1042:father': 'yes' }, SB2156: { 'SB1042:mother': 'yes' } }, SB2087: { SB1042: { 'SB2087:father': 'yes', 'SB2087:self': 'yes' } } };
     S.notes = { SB1042: { SB2087: [{ by: 'SB1042:father', text: 'Spoke to Joshi ji in Jaipur. He knows the family well.', t: t - 3 * DAY }] }, SB2087: {} };
@@ -86,14 +95,30 @@
     on(f) { subs.push(f); },
     save(log) { if (log) S.log = { ...log, t: now() }; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } subs.forEach(f => f()); },
     ping() { subs.forEach(f => f()); },
-    reset() { S = seed(); this.save(); },
+    reset() { Object.keys(localStorage).filter(k => k.startsWith('sambandh-pic-')).forEach(k => localStorage.removeItem(k)); S = seed(); this.save(); },
+    // ---- who uses a profile ----
+    solo(pid) { return !!S.solo[pid]; },
+    fam(pid) { return S.solo[pid] ? FAM[pid].slice(0, 1) : FAM[pid]; },
+    setSolo(me, on) { if (on) { S.solo[me.pid] = true; S.interests.forEach(i => { if (i.to === me.pid) i.wait = null; }); } else delete S.solo[me.pid]; this.save({ by: me.id, text: on ? 'now uses the profile alone' : 'opened the profile for the family' }); },
+    // ---- photos: the family sees every upload at once, others only after the admin approves it ----
+    picOk(e, pid) { return e.st === 'ok' || (e.st === 'new' && (window.VIEWER === pid || window.VIEWER === 'admin')); },
+    pics(pid) { return S.pics[pid] ? S.pics[pid].filter(e => this.picOk(e, pid)) : PR[pid].photos ? [{ id: pid, f: pid, st: 'ok' }] : []; },
+    picCount(pid) { return S.pics[pid] ? this.pics(pid).length : PR[pid].photos; },
+    mainPic(pid) { const l = this.pics(pid); return l.find(e => e.id === S.main[pid]) || l[0]; },
+    addPic(me, src, own) { // own = a family member's own face, shown beside their messages
+      const e = { id: uid() + now().toString(36), st: 'new' }; try { localStorage.setItem('sambandh-pic-' + e.id, src); } catch (x) { return null; }
+      if (own) { S.mpic[me.id] = e; } else { S.pics[me.pid].push(e); S.main[me.pid] = e.id; (S.edits[me.pid] || (S.edits[me.pid] = {})).photo = 1; }
+      S.adm.photos.unshift({ id: uid(), pid: me.pid, n: 0, pic: e.id, mem: own ? me.id : null, by: me.id, t: now(), status: 'new', flag: '' });
+      this.save({ by: me.id, text: 'added a photo' }); return e;
+    },
+    delPic(me, id) { S.pics[me.pid] = S.pics[me.pid].filter(e => e.id !== id); S.adm.photos = S.adm.photos.filter(x => x.pic !== id); localStorage.removeItem('sambandh-pic-' + id); this.save({ by: me.id, text: 'removed a photo' }); },
     // ---- reads ----
     marks(a) { return S.marks[a] || (S.marks[a] = { fav: {}, short: {}, ignore: {}, block: {} }); },
     interest(a, b) { return S.interests.filter(i => (i.from === a && i.to === b) || (i.from === b && i.to === a)).sort((x, y) => y.t - x.t)[0] || null; },
     connected(a, b) { const i = this.interest(a, b); return !!i && i.status === 'accepted'; },
     live(id) { return !S.status[id]; }, // false while a profile is in review or suspended by the admin
     blocked(a, b) { return !this.live(b) || !!(this.marks(a).block[b] || this.marks(b).block[a]); },
-    msgs(me, other, room) { const k = pk(me.pid, other); return S.msgs.filter(m => m.k === k && (!room || (S.addons.rooms ? m.room : 'all') === room) && (S.addons.rooms || m.room === 'all') && sees(me, m.room)); },
+    msgs(me, other, room) { const k = pk(me.pid, other), two = this.solo(me.pid) && this.solo(other); return S.msgs.filter(m => m.k === k && (!room || (S.addons.rooms && !two ? m.room : 'all') === room) && (S.addons.rooms || m.room === 'all') && sees(me, m.room)); },
     unread(me, other) { return S.msgs.filter(m => m.to === me.pid && (!other || m.from === other) && (S.addons.rooms || m.room === 'all') && sees(me, m.room) && !m.read.includes(me.id) && !this.blocked(me.pid, m.from)); },
     chats(me) { const o = {}; S.msgs.forEach(m => { if ((m.from === me.pid || m.to === me.pid) && sees(me, m.room) && (S.addons.rooms || m.room === 'all')) { const x = m.from === me.pid ? m.to : m.from; if (!o[x] || o[x].t < m.t) o[x] = m; } }); S.interests.forEach(i => { if (i.status === 'accepted' && (i.from === me.pid || i.to === me.pid)) { const x = i.from === me.pid ? i.to : i.from; if (!o[x]) o[x] = { t: i.t, none: 1 }; } }); return Object.entries(o).filter(([x]) => !this.blocked(me.pid, x)).sort((a, b) => b[1].t - a[1].t); },
     notifs(me) { return S.notifs.filter(x => x.to === me.pid && sees(me, x.aud) && x.by !== me.id); },
@@ -162,7 +187,7 @@
       note(S, b, room, me.id, m.kind === 'voice' ? 'sent a voice note' : m.kind === 'meet' ? 'proposed a meeting' : `wrote: ${text.slice(0, 60)}`, ['chat', me.pid, room]);
       this.save({ by: me.id, text: `wrote to ${PR[b].first}’s family${room === 'us' ? ' (couple’s room)' : room === 'elders' ? ' (parents’ room)' : ''}` }); this.simReply(me, b, room, m);
     },
-    read(me, b, room) { let ch = false; S.msgs.forEach(m => { if (m.to === me.pid && m.from === b && m.room === room && sees(me, m.room) && !m.read.includes(me.id)) { m.read.push(me.id); ch = true; } }); if (ch) this.save(); },
+    read(me, b, room) { let ch = false; const two = this.solo(me.pid) && this.solo(b); S.msgs.forEach(m => { if (m.to === me.pid && m.from === b && (two || m.room === room) && sees(me, m.room) && !m.read.includes(me.id)) { m.read.push(me.id); ch = true; } }); if (ch) this.save(); },
     meet(me, b, room, d) { const x = { id: uid(), k: pk(me.pid, b), from: me.pid, by: me.id, to: b, status: 'wait', t: now(), ...d }; S.meets.push(x); this.send(me, b, room, `${d.type}, ${d.day} at ${d.time}`, { kind: 'meet', mid: x.id }); },
     meetAnswer(me, id, st) { const m = S.meets.find(x => x.id === id); m.status = st; m.rby = me.id; note(S, m.from, 'all', me.id, st === 'ok' ? `confirmed the ${m.type.toLowerCase()}` : 'asked for another time', ['meets']); this.save({ by: me.id, text: st === 'ok' ? `confirmed the ${m.type.toLowerCase()}` : 'asked for another time' }); },
     contact(me, b) { const c = S.contacts[me.pid]; if (!c[b]) c[b] = now(); this.save({ by: me.id, text: `viewed contact details of ${PR[b].name}` }); },
@@ -173,7 +198,7 @@
       tell(pid, text, route, by) { note(S, pid, !by ? 'all' : MEM[by].rel === 'Self' ? 'self' : 'elders', 'team:admin', text, route || ['notifs']); },
       review(id, ok) { delete S.adm.queue[id]; if (ok) delete S.status[id]; else S.status[id] = 'rejected'; this.log(`${ok ? 'Approved' : 'Sent back'} the profile of ${PR[id].name}`); },
       suspend(id, on) { if (on) S.status[id] = 'suspended'; else delete S.status[id]; this.log(`${on ? 'Suspended' : 'Restored'} ${PR[id].name}`); },
-      photo(id, ok) { const x = S.adm.photos.find(q => q.id === id); x.status = ok ? 'ok' : 'no'; this.tell(x.pid, ok ? 'approved your new photo' : 'could not approve your new photo. Please upload one with only your face.', ['photos']); this.log(`${ok ? 'Approved' : 'Declined'} a photo of ${PR[x.pid].name}`); },
+      photo(id, ok) { const x = S.adm.photos.find(q => q.id === id), e = x.pic && (x.mem ? S.mpic[x.mem] : (S.pics[x.pid] || []).find(q => q.id === x.pic)); x.status = ok ? 'ok' : 'no'; if (e && e.id === x.pic) e.st = x.status; this.tell(x.pid, ok ? 'approved your new photo' : 'could not approve your new photo. Please upload one with only your face.', ['photos']); this.log(`${ok ? 'Approved' : 'Declined'} a photo of ${PR[x.pid].name}`); },
       story(i, ok) { const x = S.stories[i]; x[3] = ok ? 'ok' : 'no'; this.log(`${ok ? 'Published' : 'Declined'} the story of ${x[0]}`); },
       report(id, act) { const x = S.adm.reports.find(q => q.id === id); x.status = 'closed'; x.act = act; if (act === 'Suspended') S.status[x.about] = 'suspended'; if (act === 'Warned') this.tell(x.about, 'sent you a warning about your messages. Please read the rules.', ['help']); this.tell(x.by.split(':')[0], `checked your report about ${PR[x.about].first}. Thank you.`, ['notifs'], x.by); this.log(`${act === 'Closed' ? 'Closed the report about' : act} ${PR[x.about].name}`); },
       reply(id, text) { const x = S.adm.tickets.find(q => q.id === id); x.status = 'closed'; x.reply = text; this.tell(x.by.split(':')[0], `replied: ${text}`, ['notifs'], x.by); this.log(`Replied to ${MEM[x.by].name}`); },
@@ -181,11 +206,11 @@
       premium(id, on) { S.prem[id] = on; this.log(`${on ? 'Gave' : 'Removed'} Premium for ${PR[id].name}`); }
     },
     // ---- the families nobody is playing answer by themselves, so the mockup feels alive ----
-    playable: ['SB1042', 'SB2087'],
-    simAccept(it) { if (this.playable.includes(it.to)) return; setTimeout(() => { const i = S.interests.find(x => x.id === it.id); if (!i || i.status !== 'pending') return; const who = MEM[it.to + (parseInt(it.to.slice(2)) % 2 ? ':self' : ':mother')]; this.answer(who, it.id, true); }, 7000); },
+    playable: ACCOUNTS,
+    simAccept(it) { if (this.playable.includes(it.to)) return; setTimeout(() => { const i = S.interests.find(x => x.id === it.id); if (!i || i.status !== 'pending') return; const who = MEM[it.to + (this.solo(it.to) || parseInt(it.to.slice(2)) % 2 ? ':self' : ':mother')]; this.answer(who, it.id, true); }, 7000); },
     simReply(me, b, room, m) {
       if (this.playable.includes(b)) return;
-      const cnt = S.msgs.filter(x => x.k === m.k && x.from === b).length, who = MEM[b + ':' + (room === 'us' ? 'self' : room === 'elders' ? (cnt % 2 ? 'father' : 'mother') : ['self', 'mother', 'self', 'father'][cnt % 4])];
+      const cnt = S.msgs.filter(x => x.k === m.k && x.from === b).length, who = MEM[b + ':' + (room === 'us' || this.solo(b) ? 'self' : room === 'elders' ? (cnt % 2 ? 'father' : 'mother') : ['self', 'mother', 'self', 'father'][cnt % 4])];
       const self = ['Thanks for writing! Give me a minute, I am just out of a meeting.', 'That sounds good. What does a normal Sunday look like for you?', 'I would like that. Shall we talk this weekend?'], par = ['Namaste. Very nice to hear from you. How is everyone at home?', 'We will discuss at home and tell you by evening.', 'Please share the birth details, we would like to match the kundali also.'];
       setTimeout(() => { this.typing[m.k + room] = { by: who.id }; this.ping(); }, 1100);
       setTimeout(() => {

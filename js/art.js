@@ -112,16 +112,20 @@
   }
   /* Real-looking sample photos (AI-made stock pictures, not real members) live in img/.
      SB1042.jpg = profile photo, SB1042-f.jpg = face, SB1042-mother.jpg = a parent, SB1042g1.jpg = second photo. */
-  const EXTRA = { SB1042: 3, SB2087: 2 };
   const file = (key, mode) => {
-    const m = /^(SB\d+)(?::(\w+)|g(\d+))$/.exec(key); if (!m) return null; const [, id, who, g] = m;
-    if (who && who !== 'self') return `${id}-${who}`;
-    const n = g ? +g % (EXTRA[id] || 1) : 0; return n ? `${id}g${n}` : id + (mode === 'face' ? '-f' : '');
+    const m = /^(SB\d+)(?::(\w+)|g(\d+))$/.exec(key); if (!m) return null; const [, id, who] = m;
+    return who && who !== 'self' ? `${id}-${who}` : id + (mode === 'face' ? '-f' : '');
   };
+  /* One photo entry: { f } is a file in img/, otherwise it is an upload kept in this browser under its id. */
+  window.picSrc = (e, mode) => e.f ? `img/${e.f}${mode === 'face' && !/g\d/.test(e.f) ? '-f' : ''}.jpg` : localStorage.getItem('sambandh-pic-' + e.id) || '';
+  window.picImg = (e, mode, alt) => `<img class="pt" src="${picSrc(e, mode)}" alt="${alt || ''}" decoding="sync" draggable="false">`;
   const cache = {};
   window.portrait = (key, o, mode) => {
     const f = file(key, mode), m = (window.MEM || {})[key], p = (window.PR || {})[key.slice(0, 6)];
-    if (f) return `<img class="pt" src="img/${f}.jpg" alt="${m ? m.first : p ? p.first : ''}" decoding="sync" draggable="false">`;
+    const st = window.Store && Store.s, own = st && /:self$/.test(key) && st.pics[key.slice(0, 6)], mine = st && st.mpic[key], nm = m ? m.first : p ? p.first : '';
+    if (own) { const e = Store.mainPic(key.slice(0, 6)); return e ? picImg(e, mode, nm) : `<span class="ph nophoto">${ic('user')}</span>`; }
+    if (mine && Store.picOk(mine, key.slice(0, 6))) return picImg(mine, mode, nm);
+    if (f) return `<img class="pt" src="img/${f}.jpg" alt="${nm}" decoding="sync" draggable="false">`;
     const inner = cache[key] || (cache[key] = draw(o)); // drawn placeholder, only if a photo file is missing
     return `<svg class="pt" viewBox="${mode === 'face' ? '40 34 120 120' : '0 0 200 240'}" preserveAspectRatio="xMidYMin slice" role="img" aria-label="Placeholder photo">${inner}</svg>`;
   };
