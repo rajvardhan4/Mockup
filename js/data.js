@@ -80,7 +80,7 @@
   const rohan = { id: 'SB1042:brother', pid: 'SB1042', rel: 'Brother', name: 'Rohan Kabra', first: 'Rohan', look: { g: 'M', sk: 0, hs: 'curl', wear: 'kurta', cl: '#4d5fa8', c2: '#f0ead8', bg: '#cfd3ea' } };
   MEM[rohan.id] = rohan; FAM.SB1042.push(rohan);
 
-  MEM['team:admin'] = { id: 'team:admin', pid: 'team', rel: 'Team', name: 'Sambandh team', first: 'Sambandh team' };
+  MEM['team:admin'] = { id: 'team:admin', pid: 'team', rel: 'Team', name: 'Mahesh Milan team', first: 'Mahesh Milan team' };
 
   window.PR = PR; window.FAM = FAM; window.MEM = MEM;
   window.ACCOUNTS = ['SB1042', 'SB2087', 'SB1105'];

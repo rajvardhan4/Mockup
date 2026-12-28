@@ -89,7 +89,7 @@
   const dv = document.getElementById('adv');
   function draw(top) {
     if (!V[page]) page = 'home'; const sc = dv.querySelector('.scr'), y = sc && !top ? sc.scrollTop : 0, ae = document.activeElement, id = ae && ae.id, ss = ae && ae.selectionStart, dy = (dv.querySelector('.drawer') || {}).scrollTop;
-    dv.innerHTML = `<div class="wrap"><aside class="side dark"><button class="lg" data-a="nav" data-v="home">${logo(36)}<b>Sambandh</b></button><p class="role">Admin</p><nav aria-label="Admin">${NAV().map(x => `<button class="${page === x[0] ? 'on' : ''}" data-a="nav" data-v="${x[0]}">${ic(x[2])}<span>${x[1]}</span>${x[3] ? `<i class="cnt">${x[3]}</i>` : ''}</button>`).join('')}</nav><div class="prev"><a href="index.html">${ic('back')}<span>All previews</span></a></div></aside>
+    dv.innerHTML = `<div class="wrap"><aside class="side dark"><button class="lg" data-a="nav" data-v="home">${logo(36)}<b>Mahesh Milan</b></button><p class="role">Admin</p><nav aria-label="Admin">${NAV().map(x => `<button class="${page === x[0] ? 'on' : ''}" data-a="nav" data-v="${x[0]}">${ic(x[2])}<span>${x[1]}</span>${x[3] ? `<i class="cnt">${x[3]}</i>` : ''}</button>`).join('')}</nav><div class="prev"><a href="index.html">${ic('back')}<span>All previews</span></a></div></aside>
       <div class="col"><div class="scr"><main class="pg">${V[page]()}</main></div></div></div>${drawer()}`;
     dv.querySelector('.scr').scrollTop = y; const d = dv.querySelector('.drawer'); if (d && dy) d.scrollTop = dy;
     if (id) { const e = document.getElementById(id); if (e && e !== document.activeElement) { e.focus({ preventScroll: true }); try { e.setSelectionRange(ss, ss); } catch (x) { } } }

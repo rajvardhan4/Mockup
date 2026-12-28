@@ -14,9 +14,9 @@ window.hiOf = m => `${PR[m.pid].first} ${m.rel === 'Sister' ? 'की' : 'के
 window.relCls = m => m.rel === 'Self' ? 'self' : m.rel === 'Team' ? 'team' : /Mother|Father/.test(m.rel) ? 'parent' : 'sib';
 window.poss = n => n + (/s$/i.test(n) ? '’' : '’s');
 /* THE main feature: turns "who sent this" into a visible label. Always icon + words + colour, never colour alone. */
-window.tagText = (m, me) => m.rel === 'Team' ? 'Sambandh' : m.id === me.id ? T('You', 'आप') : m.pid === me.pid ? relWord(m.rel) : m.rel === 'Self' ? T('Self', 'स्वयं') : T(`${poss(PR[m.pid].first)} ${relWord(m.rel)}`, hiOf(m));
+window.tagText = (m, me) => m.rel === 'Team' ? 'Mahesh Milan' : m.id === me.id ? T('You', 'आप') : m.pid === me.pid ? relWord(m.rel) : m.rel === 'Self' ? T('Self', 'स्वयं') : T(`${poss(PR[m.pid].first)} ${relWord(m.rel)}`, hiOf(m));
 window.tag = (m, me) => `<span class="tag ${relCls(m)}">${ic(m.rel === 'Self' ? 'user' : 'users')}${tagText(m, me)}</span>`;
-window.byline = (id, me) => { const m = MEM[id]; return m.rel === 'Team' ? T('Sambandh team', 'संबंध टीम') : m.id === me.id ? T('you', 'आप') : m.pid === me.pid ? `${m.first} (${relWord(m.rel)})` : `${m.first} (${tagText(m, me)})`; };
+window.byline = (id, me) => { const m = MEM[id]; return m.rel === 'Team' ? T('Mahesh Milan team', 'महेश मिलन टीम') : m.id === me.id ? T('you', 'आप') : m.pid === me.pid ? `${m.first} (${relWord(m.rel)})` : `${m.first} (${tagText(m, me)})`; };
 
 window.cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
 window.btn = (label, a, v, cls, icon, x) => `<button class="btn ${cls || ''}" data-a="${a}" data-v="${esc(v || '')}" ${x || ''}>${icon ? ic(icon) : ''}<span>${label}</span></button>`;
@@ -134,7 +134,7 @@ window.sheet = c => {
   } else if (k === 'invite') {
     t = T('Add a family member', 'घर का सदस्य जोड़ें'); h = `<p>${T('They get their own login by SMS. Their relation is shown on every message they send.', 'उन्हें SMS से अपना लॉगिन मिलेगा। हर संदेश पर उनका रिश्ता दिखेगा।')}</p><div class="grid2">${sel(c, 'inv.rel', ['Parents', 'Brother', 'Sister', 'Other relative'], T('Relation', 'रिश्ता'))}${inp(c, 'inv.phone', T('Mobile number', 'मोबाइल नंबर'), '', 'tel')}</div><div class="acts">${btn(T('Send invite', 'न्योता भेजें'), 'doinvite', '', 'pri big', 'send')}</div>`;
   } else if (k === 'delete') {
-    t = T('Leave Sambandh?', 'प्रोफ़ाइल हटाएँ?'); h = `<p>${T('If you found your match, tell us the story first. Deleting removes the profile for the whole family.', 'अगर रिश्ता मिल गया है तो पहले अपनी कहानी बताएँ। हटाने पर पूरे परिवार का प्रोफ़ाइल हट जाएगा।')}</p><div class="acts">${btn(T('Share our story', 'कहानी बताएँ'), 'go', 'stories', 'pri', 'heart')}${btn(T('Delete profile', 'प्रोफ़ाइल हटाएँ'), 'demo', T('Nothing was deleted, this is a mockup', 'कुछ नहीं हटा, यह नमूना है'), '', 'x')}</div>`;
+    t = T('Leave Mahesh Milan?', 'प्रोफ़ाइल हटाएँ?'); h = `<p>${T('If you found your match, tell us the story first. Deleting removes the profile for the whole family.', 'अगर रिश्ता मिल गया है तो पहले अपनी कहानी बताएँ। हटाने पर पूरे परिवार का प्रोफ़ाइल हट जाएगा।')}</p><div class="acts">${btn(T('Share our story', 'कहानी बताएँ'), 'go', 'stories', 'pri', 'heart')}${btn(T('Delete profile', 'प्रोफ़ाइल हटाएँ'), 'demo', T('Nothing was deleted, this is a mockup', 'कुछ नहीं हटा, यह नमूना है'), '', 'x')}</div>`;
   }
   return `<div class="shade" data-a="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(t)}"><header><h2>${t}</h2>${ib('x', T('Close', 'बंद करें'), 'close')}</header><div class="shb" data-s="sheet">${h}</div></div>`;
 };
